@@ -3469,6 +3469,13 @@ std::vector<NotificationSummary> NotificationManager::summaries() const
         default: s.level = "info"; break;
         }
         s.text = data.text1;
+        // Strip internal <Error>...</Error> rendering markers (handled in PopNotification::count_lines).
+        for (const char* tag : {"<Error>", "</Error>"}) {
+            const size_t len = std::char_traits<char>::length(tag);
+            size_t       pos = 0;
+            while ((pos = s.text.find(tag, pos)) != std::string::npos)
+                s.text.erase(pos, len);
+        }
         if (!data.hypertext.empty())
             s.text += " " + data.hypertext;
         if (!data.text2.empty())
