@@ -124,7 +124,10 @@ fs::path default_datadir()
     char     exe[4096] = {0};
     uint32_t size      = sizeof(exe);
     if (_NSGetExecutablePath(exe, &size) == 0) {
-        const fs::path portable = fs::path(exe).parent_path().parent_path().parent_path().parent_path() / "data_dir";
+        // _NSGetExecutablePath may include "." or ".." segments (e.g. when launched via a relative
+        // path); lexically_normal() collapses them without dereferencing symlinks so four
+        // parent_path() steps still reach the folder beside OrcaSlicer.app.
+        const fs::path portable = fs::path(exe).lexically_normal().parent_path().parent_path().parent_path().parent_path() / "data_dir";
         if (fs::exists(portable))
             return portable;
     }
@@ -214,7 +217,7 @@ std::string self_executable(char** argv)
 #elif defined(__APPLE__)
     char     exe[4096] = {0};
     uint32_t size      = sizeof(exe);
-    return _NSGetExecutablePath(exe, &size) == 0 ? std::string(exe) : std::string(argv[0]);
+    return _NSGetExecutablePath(exe, &size) == 0 ? fs::path(exe).lexically_normal().string() : std::string(argv[0]);
 #else
     char    exe[4096] = {0};
     ssize_t n         = readlink("/proc/self/exe", exe, sizeof(exe) - 1);
